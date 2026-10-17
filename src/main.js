@@ -7,7 +7,7 @@ import './style.css';
 import { W, H, view } from './core/utils.js';
 import { Input } from './core/input.js';
 import { Game } from './game/game.js';
-import './game/draw.js';
+import './ui/index.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
