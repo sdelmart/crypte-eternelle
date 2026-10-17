@@ -31,10 +31,10 @@ Descends dans une crypte générée aléatoirement, affronte ses gardiens, combi
 
 - **5 étages générés procéduralement** : salles de trésor, boutiques, salles de défi à vagues et salles secrètes à faire exploser
 - **3 héros** au style de jeu distinct, dont deux à débloquer
-- **4 boss** avec plusieurs attaques et une seconde phase, et **9 types d'ennemis** (plus des variantes d'élite)
+- **5 boss**, un par étage, avec plusieurs attaques et une seconde phase, et **9 types d'ennemis** (plus des variantes d'élite)
 - **26 objets** passifs et actifs qui se combinent : tirs explosifs, à tête chercheuse, perçants, orbes gardiens…
 - **Clés, coffres, bombes** et pièges à pointes
-- **Seeds partageables** et **défi du jour** : un même code donne exactement le même donjon
+- **Seeds partageables** et **défi du jour** : un même code donne le même donjon, les mêmes objets, les mêmes coffres et les mêmes récompenses (seul le butin lâché en combat varie)
 - **Mode Cauchemar**, **18 succès**, classement local et progression permanente (Autel des âmes)
 - **Musique et sons générés en temps réel**, sans aucun fichier audio
 - Jouable au **clavier et souris**, à la **manette** et sur **écran tactile**
@@ -58,6 +58,7 @@ Toutes les touches du clavier se reconfigurent dans les paramètres.
 - Touches reconfigurables, avec les noms adaptés à la disposition du clavier (AZERTY / QWERTY)
 - Option « Réduire les flashs » et désactivation des tremblements d'écran
 - Mode « tirs ennemis contrastés » pour mieux distinguer les projectiles
+- Texte agrandi en jeu, activé automatiquement sur écran tactile
 - Tutoriel interactif adapté à l'appareil utilisé, rejouable à tout moment
 - Navigation complète des menus au clavier et à la manette
 
@@ -68,7 +69,7 @@ Toutes les touches du clavier se reconfigurent dans les paramètres.
 - **Reproductibilité** : un générateur pseudo-aléatoire à seed (mulberry32 et hachage FNV-1a) pilote la structure des étages et le contenu de chaque salle, tiré à l'avance.
 - **Déplacement des ennemis** : champ de distances (BFS) recalculé autour du joueur, combiné à un test de ligne de vue pour un mouvement direct quand c'est possible.
 - **Collisions** cercle contre tuiles, avec sous-pas pour éviter de traverser les murs à grande vitesse.
-- **Musique procédurale** : séquenceur à ordonnancement anticipé, progressions d'accords et mélodies générées par seed, une piste par étage et une pour les boss.
+- **Musique procédurale** : séquenceur à ordonnancement anticipé, progressions d'accords et mélodies générées par seed, une piste par étage et une par boss.
 - **Rendu** : salles pré-rendues dans des canvas hors écran à la résolution de l'écran, éclairage dynamique autour du joueur, particules et arrêts sur image.
 - **Rendu net à toutes les tailles** : la logique tourne en 960×640, le rendu s'adapte à la taille et à la densité de l'écran.
 
@@ -104,7 +105,13 @@ src/
 ├── data/      objets, héros, améliorations, succès
 ├── world/     génération des étages, joueur, ennemis et IA des boss
 ├── render/    dessin des personnages et primitives graphiques
-├── game/      logique de partie (game.js) et interface (draw.js)
+├── game/      logique de partie
+│   ├── game.js      état, écrans et boucle de mise à jour
+│   ├── run.js       étages, salles, vagues et boucle de jeu
+│   ├── combat.js    tirs, dégâts, explosions et effets
+│   ├── loot.js      objets, coffres, ramassage et boutique
+│   └── progress.js  succès, tutoriel, score et sauvegarde
+├── ui/        interface : composants, rendu en jeu et menus
 └── main.js    boucle principale et chargement
 tests/         tests Vitest
 docs/          captures d'écran du README
