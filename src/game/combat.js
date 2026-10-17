@@ -33,7 +33,9 @@ export const CombatMixin = {
   },
 
   addText(x, y, str, color = '#fff', size = 14) {
-    this.texts.push({ x, y, str, color, size, life: 0.8 });
+    const t = { x, y, str, color, size, life: 0.8 };
+    this.texts.push(t);
+    return t;
   },
 
   enemyShot(x, y, a, spd, r = 7, color = '#f43f5e') {
@@ -53,7 +55,7 @@ export const CombatMixin = {
     Sfx.play('lob');
   },
 
-  explode(x, y, radius, dmg, isBomb = false) {
+  explode(x, y, radius, dmg, isBomb = false, safe = false) {
     Sfx.play('boom');
     this.shake(isBomb ? 14 : 6);
     this.spark(x, y, '#fb923c', isBomb ? 40 : 22, isBomb ? 340 : 260, 5, 0.6);
@@ -76,7 +78,7 @@ export const CombatMixin = {
     }
     if (isBomb) {
       const p = this.player;
-      if (dist(p, { x, y }) < radius + p.r * 0.5) p.hurt(1, this);
+      if (!safe && dist(p, { x, y }) < radius + p.r * 0.5) p.hurt(1, this);
       for (const d in room.hidden) {
         if (!room.hidden[d]) continue;
         const D = DOORS[d];
@@ -108,14 +110,22 @@ export const CombatMixin = {
       e.kx += (kx / k) * kb;
       e.ky += (ky / k) * kb;
     }
-    if (Settings.dmgNumbers || crit)
-      this.addText(
-        e.x + rand(-8, 8),
-        e.y - e.r - 6,
-        crit ? Math.round(d) + '!' : String(Math.round(d * 10) / 10),
-        crit ? '#fde047' : '#fff',
-        crit ? 18 : 13,
-      );
+    if (crit) this.addText(e.x + rand(-8, 8), e.y - e.r - 20, Math.round(d) + '!', '#fde047', 18);
+    else if (Settings.dmgNumbers) {
+      // les coups rapprochés s'additionnent dans un seul nombre au lieu de s'empiler
+      const t = e.dmgText;
+      if (t && t.life > 0.25 && this.texts.includes(t)) {
+        t.total += d;
+        t.life = 0.8;
+        t.x = e.x;
+        t.y = e.y - e.r - 6;
+        t.size = Math.min(20, 13 + t.total / 12);
+      } else {
+        e.dmgText = this.addText(e.x, e.y - e.r - 6, '', '#fff', 13);
+        e.dmgText.total = d;
+      }
+      e.dmgText.str = String(Math.round(e.dmgText.total * 10) / 10);
+    }
     Sfx.play('hit');
     if (e.hp <= 0) this.killEnemy(e);
   },

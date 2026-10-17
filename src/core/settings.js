@@ -19,6 +19,7 @@ const DEFAULTS = {
   reduceFlash: false,
   contrastShots: false,
   showFps: false,
+  bigText: 'auto',
 };
 
 export const Settings = { ...DEFAULTS, ...Store.get('crypte_settings', {}) };

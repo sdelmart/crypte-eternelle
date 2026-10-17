@@ -1,7 +1,7 @@
 import { W, H } from '../core/utils.js';
 import { Settings } from '../core/settings.js';
 import { Input } from '../core/input.js';
-import { text } from '../render/render.js';
+import { text, UI } from '../render/render.js';
 import { Game, MENU_STATES } from '../game/game.js';
 import { WidgetsUI } from './widgets.js';
 import { PlayUI } from './play.js';
@@ -13,6 +13,11 @@ export { fmtTime } from './shared.js';
 Object.assign(Game, WidgetsUI, PlayUI, MenusUI, {
   draw(ctx) {
     this.buttons = [];
+    // texte agrandi : seulement en jeu (les menus sont déjà lisibles)
+    const auto = Input.lastDevice === 'touch' || (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+    const bigWanted = Settings.bigText === 'on' || (Settings.bigText !== 'off' && auto);
+    UI.big =
+      bigWanted && !MENU_STATES.includes(this.state) && this.state !== 'credits' && this.state !== 'settings' && this.state !== 'controls';
     ctx.fillStyle = '#07060b';
     ctx.fillRect(0, 0, W, H);
     const s = this.state;

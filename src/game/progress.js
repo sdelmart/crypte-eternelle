@@ -63,8 +63,11 @@ export const ProgressMixin = {
     t.step++;
     t.t = 0;
     Sfx.play('click');
-    // l'étape bombe est sautée s'il n'y a plus de bombe
-    if (TUTORIAL_STEPS[t.step] === 'bomb' && this.player.bombs <= 0) t.step++;
+    // bombe d'entraînement offerte : le tutoriel ne doit pas coûter la seule bombe du joueur
+    if (TUTORIAL_STEPS[t.step] === 'bomb') {
+      this.player.bombs++;
+      this.addText(this.player.x, this.player.y - 30, "+1 bombe d'entraînement", '#e5e7eb', 14);
+    }
     if (t.step >= TUTORIAL_STEPS.length) this.finishTutorial(true);
   },
 
@@ -87,7 +90,11 @@ export const ProgressMixin = {
 
   onBombPlaced() {
     this.bombsPlaced++;
-    if (this.tut && TUTORIAL_STEPS[this.tut.step] === 'bomb') this.advanceTutorial();
+    if (this.tut && TUTORIAL_STEPS[this.tut.step] === 'bomb') {
+      // la bombe du tutoriel ne blesse pas le joueur
+      this.bombs[this.bombs.length - 1].safe = true;
+      this.advanceTutorial();
+    }
   },
 
   startDeath() {

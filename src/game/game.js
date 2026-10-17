@@ -90,8 +90,12 @@ export const Game = {
     else if (s === 'credits' || s === 'victory') Music.play('menu');
     else if (!this.inRun) Music.play('menu');
     else {
-      const fight = this.room && (this.room.type === 'boss' || this.room.type === 'challenge') && this.room.locked;
-      Music.play(fight ? 'boss' : 'f' + (((this.floor - 1) % 5) + 1));
+      const room = this.room,
+        locked = room && room.locked;
+      // chaque boss a son thème ; les salles de défi reprennent le thème de combat générique
+      if (locked && room.type === 'boss') Music.play('boss_' + room.plan.boss);
+      else if (locked && room.type === 'challenge') Music.play('boss');
+      else Music.play('f' + (((this.floor - 1) % 5) + 1));
     }
     Music.duck(s === 'paused' || ((s === 'settings' || s === 'controls') && this.inRun));
   },
@@ -238,6 +242,7 @@ export const Game = {
   },
 
   updateFx(dt) {
+    this.clearFx = Math.max(0, (this.clearFx || 0) - dt);
     for (const q of this.particles) {
       q.x += q.vx * dt;
       q.y += q.vy * dt;

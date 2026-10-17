@@ -54,6 +54,8 @@ describe('génération des étages', () => {
       expect(r.connected(r.tiles)).toBe(true);
       // le centre reste libre (récompenses, trappe)
       expect(r.tiles[4][7]).toBe(0);
+      // les pièges restent limités pour garder la salle lisible
+      expect(r.spikes.length).toBeLessThanOrEqual(8);
     }
 
     // le boss est au bout d'un cul-de-sac

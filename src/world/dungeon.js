@@ -117,17 +117,18 @@ export class Room {
       ])
         if (this.canRock(a, b) && t[b][a] === 0) t[b][a] = 3;
     };
-    const pattern = rng.choice(['row', 'corners', 'ring']);
+    // deux cases par quart de salle au maximum (8 au total) : la salle reste lisible
+    const pattern = rng.choice(['row', 'corners', 'pair']);
     if (pattern === 'row') {
       const y = rng.randi(2, 3);
-      for (let x = rng.randi(3, 4); x <= 6; x++) put(x, y);
+      put(5, y);
+      put(6, y);
     } else if (pattern === 'corners') {
       put(2, 1);
-      put(3, 1);
       put(2, 2);
     } else {
-      put(5, 2);
-      put(6, 2);
+      put(4, 2);
+      put(6, 3);
     }
     this.spikes = [];
     for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (t[y][x] === 3) this.spikes.push({ tx: x, ty: y });

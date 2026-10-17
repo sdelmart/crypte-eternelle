@@ -19,8 +19,11 @@ import {
   drawChest,
   drawSpikes,
   text,
+  fsz,
+  UI,
 } from '../render/render.js';
 import { TUTORIAL_STEPS } from '../game/game.js';
+import { BUY_HOLD } from '../game/constants.js';
 import { fmtTime, DOOR_ROT, DOOR_COLORS, DOOR_ICONS, bindText } from './shared.js';
 
 // Rendu en jeu : salle, entités, HUD, carte, commandes tactiles, tutoriel et notifications.
@@ -285,13 +288,13 @@ export const PlayUI = {
       move,
       shoot,
       dash: `Fais un dash avec ${bindText('dash')} : tu es invincible pendant le dash`,
-      bomb: `Pose une bombe avec ${bindText('bomb')} : elles brisent les rochers et ouvrent les passages secrets`,
+      bomb: `Pose une bombe avec ${bindText('bomb')}, puis éloigne-toi : elles brisent les rochers et ouvrent les passages secrets`,
       explore: 'Franchis une porte pour explorer le donjon',
     }[step];
     if (!msg) return;
     const a = Math.min(1, this.tut.t * 3);
     ctx.globalAlpha = a;
-    ctx.font = `600 16px ${FONT}`;
+    ctx.font = `600 ${fsz(16)}px ${FONT}`;
     const w = Math.min(W - 40, ctx.measureText(msg).width + 60),
       x = (W - w) / 2,
       y = H - 112;
@@ -317,6 +320,12 @@ export const PlayUI = {
       ctx.save();
       ctx.translate(x + TILE / 2, y + TILE / 2);
       ctx.rotate(DOOR_ROT[d]);
+      if (this.clearFx > 0) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, this.clearFx) * 0.6;
+        circle(ctx, 0, -6, 44, this.theme.accent);
+        ctx.restore();
+      }
       ctx.fillStyle = frame;
       ctx.fillRect(-TILE / 2 - 6, -TILE / 2, 8, TILE);
       ctx.fillRect(TILE / 2 - 2, -TILE / 2, 8, TILE);
@@ -392,7 +401,7 @@ export const PlayUI = {
     ctx.lineTo(x, y - 44);
     ctx.lineTo(x + 20, y - 10);
     ctx.fill();
-    text(ctx, "Marché noir — marche sur un objet pour l'acheter", x, TILE * 1.6 + 52, 14, '#93c5fd', 'center', 'normal');
+    text(ctx, "Marché noir — reste un instant sur un objet pour l'acheter", x, TILE * 1.6 + 52, 14, '#93c5fd', 'center', 'normal');
   },
 
   pickupIcon(k) {
@@ -442,6 +451,13 @@ export const PlayUI = {
     if (k.kind === 'key') drawKey(ctx, k.x - 2, k.y - 16 + bob, 1.4);
     else drawItemIcon(ctx, this.pickupIcon(k), k.x, k.y - 16 + bob, 30);
     if (k.type === 'shop') {
+      if (k.hold > 0) {
+        ctx.strokeStyle = this.player.coins >= k.price ? '#fde047' : '#f87171';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(k.x, k.y - 16 + bob, 30, -Math.PI / 2, -Math.PI / 2 + (TAU * k.hold) / BUY_HOLD);
+        ctx.stroke();
+      }
       drawCoin(ctx, k.x - 14, k.y + 26, 6);
       text(ctx, String(k.price), k.x + 6, k.y + 32, 16, this.player.coins >= k.price ? '#fde047' : '#f87171', 'center');
     }
@@ -547,7 +563,7 @@ export const PlayUI = {
     drawKey(ctx, 132, 47, 0.75);
     text(ctx, String(p.keys), 146, 53, 17, '#e5e7eb', 'left');
     const k = p.dashT > 0 ? 1 - p.dashT / p.dashCooldown : 1;
-    text(ctx, 'DASH', 182, 53, 11, '#94a3b8', 'left');
+    if (!UI.big) text(ctx, 'DASH', 182, 53, 11, '#94a3b8', 'left');
     ctx.fillStyle = '#1f2937';
     roundRect(ctx, 216, 45, 56, 8, 4);
     ctx.fill();
@@ -606,8 +622,8 @@ export const PlayUI = {
     const desc = t.desc.replace('{active}', bindText('active'));
     const a = Math.min(1, t.t * 2, (3.2 - t.t) * 5);
     ctx.globalAlpha = clamp(a, 0, 1);
-    ctx.font = `13px ${FONT}`;
-    const w = Math.max(320, ctx.measureText(desc).width + 100),
+    ctx.font = `${fsz(13)}px ${FONT}`;
+    const w = Math.min(W - 20, Math.max(320, ctx.measureText(desc).width + 100)),
       x = (W - w) / 2,
       y = HUD_H + 16;
     ctx.fillStyle = 'rgba(10,8,16,0.92)';

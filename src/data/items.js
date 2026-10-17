@@ -235,7 +235,7 @@ export const CHARACTERS = [
     dark: '#9d174d',
     shot: '#f9a8d4',
     orb: '#fce7f3',
-    stats: { maxHp: 4, speed: 295, fireDelay: 0.2, dmg: 2.4, bombs: 3, dashCooldown: 0.6, shotSize: 5 },
+    stats: { maxHp: 6, speed: 295, fireDelay: 0.2, dmg: 2.3, bombs: 3, dashCooldown: 0.6, shotSize: 5 },
     unlock: { text: 'Vaincre un boss', check: m => m.stats.bosses >= 1 },
   },
   {
@@ -247,7 +247,7 @@ export const CHARACTERS = [
     dark: '#92400e',
     shot: '#fde68a',
     orb: '#fef3c7',
-    stats: { maxHp: 10, speed: 215, fireDelay: 0.52, dmg: 6.5, pierce: true, shotSize: 8, range: 0.62 },
+    stats: { maxHp: 8, speed: 215, fireDelay: 0.52, dmg: 6.5, pierce: true, shotSize: 8, range: 0.62 },
     unlock: { text: "Atteindre l'étage 3", check: m => m.stats.bestFloor >= 3 },
   },
 ];

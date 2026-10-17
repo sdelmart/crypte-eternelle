@@ -27,7 +27,7 @@ import { BOSS_BY_FLOOR, TUTORIAL_STEPS, SPIKE_CYCLE } from './constants.js';
 // Déroulement d'une partie : étages, salles, ennemis et boucle de jeu.
 export const RunMixin = {
   nightmareUnlocked() {
-    return this.meta.stats.wins > 0;
+    return this.meta.stats.wins > 0 || this.meta.stats.bestFloor >= 4;
   },
 
   newRun(charId) {
@@ -88,7 +88,9 @@ export const RunMixin = {
       const list = [];
       let elites = 0;
       for (let i = 0; i < n; i++) {
-        const elite = elites < 1 && R.chance(eliteChance);
+        // le tirage est toujours consommé : même seed, mêmes types d'ennemis quel que soit le mode
+        const roll = R.chance(eliteChance),
+          elite = elites < 1 && roll;
         if (elite) elites++;
         list.push({ type: R.choice(pool), elite });
       }
@@ -104,7 +106,15 @@ export const RunMixin = {
     };
     const rooms = [...this.dungeon.rooms.values()].sort((a, b) => a.gy - b.gy || a.gx - b.gx);
     for (const room of rooms) {
-      const plan = { enemies: [], waves: [], items: [] };
+      // tirages de butin propres à la salle (récompense de fin, coffres) : reproductibles avec la seed
+      const plan = {
+        enemies: [],
+        waves: [],
+        items: [],
+        clear: [R.next(), R.next()],
+        chestSeed: Math.floor(R.next() * 4294967296),
+        coins: R.randi(6, 9),
+      };
       if (room.type === 'normal') plan.enemies = wave(Math.min(10, R.randi(3, 5) + Math.floor(f * 0.8)));
       else if (room.type === 'challenge') {
         plan.waves = [wave(4 + f), wave(5 + f)];
@@ -113,7 +123,7 @@ export const RunMixin = {
       else if (room.type === 'shop') plan.items = [passive(), passive(), R.chance(0.5) ? active() : null];
       else if (room.type === 'secret') plan.items = [R.chance(0.55) ? passive() : null];
       else if (room.type === 'boss') {
-        plan.boss = BOSS_BY_FLOOR[f - 1] || R.choice(['kingslime', 'eye', 'golem']);
+        plan.boss = BOSS_BY_FLOOR[f - 1] || 'lich';
         plan.items = [passive()];
       }
       room.plan = plan;
@@ -204,10 +214,10 @@ export const RunMixin = {
     } else if (room.type === 'secret') {
       if (plan.items[0]) this.placeReward(plan.items[0], RW / 2, RH / 2);
       else {
-        for (let i = randi(6, 9); i > 0; i--) room.pickups.push({ type: 'coin', x: RW / 2 + rand(-90, 90), y: RH / 2 + rand(-50, 50) });
+        for (let i = plan.coins; i > 0; i--) room.pickups.push({ type: 'coin', x: RW / 2 + rand(-90, 90), y: RH / 2 + rand(-50, 50) });
         room.pickups.push({ type: 'bomb', x: RW / 2 - 70, y: RH / 2 + 90 }, { type: 'key', x: RW / 2 + 70, y: RH / 2 + 90 });
       }
-      room.pickups.push({ type: 'chest', gold: true, x: RW / 2, y: RH / 2 + 150 });
+      room.pickups.push(this.makeChest(room, true, RW / 2, RH / 2 + 150));
     } else if (room.type === 'boss') {
       const boss = new Enemy(plan.boss, RW / 2, RH / 2 - 90, f, true, false, this.nightmare ? 1.4 : 1);
       this.enemies.push(boss);
@@ -428,7 +438,7 @@ export const RunMixin = {
         });
       if (b.t <= 0) {
         b.dead = true;
-        this.explode(b.x, b.y, b.r, (b.big ? 30 : 14) + this.floor * 3, true);
+        this.explode(b.x, b.y, b.r, (b.big ? 30 : 14) + this.floor * 3, true, b.safe);
       }
     }
     this.bombs = this.bombs.filter(b => !b.dead);
@@ -503,22 +513,30 @@ export const RunMixin = {
     room.locked = false;
     room.cleared = true;
     Sfx.play('clear');
+    // retour visuel : les portes s'illuminent et crachent des étincelles
+    this.clearFx = 1.2;
+    for (const d in room.doors) {
+      if (room.hidden[d]) continue;
+      const D = DOORS[d];
+      this.spark((D.tx + 0.5) * TILE - D.dx * 20, (D.ty + 0.5) * TILE - D.dy * 20, this.theme.accent, 16, 160, 3, 0.7);
+    }
+    this.particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.5, max: 0.5, size: 260, color: this.theme.accent, ring: true });
     this.chargeActive();
     if (room.type === 'challenge') {
       this.unlock('challenge');
       this.placeReward(room.plan.items[0], RW / 2, RH / 2);
-      room.pickups.push({ type: 'chest', gold: true, x: RW / 2, y: RH / 2 + 110 });
+      room.pickups.push(this.makeChest(room, true, RW / 2, RH / 2 + 110));
       this.toast = { icon: '⚔️', title: 'Défi réussi !', desc: 'La salle te récompense.', t: 2.6 };
     } else if (room.type === 'normal') {
-      const r = Math.random(),
+      const [r, extra] = room.plan.clear,
         luck = p.luck,
         c = { x: RW / 2, y: RH / 2 };
       if (r < 0.1 + luck * 0.05) room.pickups.push({ type: 'heart', ...c });
       else if (r < 0.18 + luck * 0.05) room.pickups.push({ type: 'bomb', ...c });
       else if (r < 0.26 + luck * 0.05) room.pickups.push({ type: 'key', ...c });
-      else if (r < 0.32 + luck * 0.05) room.pickups.push({ type: 'chest', gold: false, ...c });
-      else if (r < 0.35 + luck * 0.05) room.pickups.push({ type: 'chest', gold: true, ...c });
-      else if (r < 0.62 + luck * 0.1) for (let i = randi(1, 2 + luck); i > 0; i--) this.dropCoin(c.x, c.y);
+      else if (r < 0.32 + luck * 0.05) room.pickups.push(this.makeChest(room, false, c.x, c.y));
+      else if (r < 0.35 + luck * 0.05) room.pickups.push(this.makeChest(room, true, c.x, c.y));
+      else if (r < 0.62 + luck * 0.1) for (let i = 1 + Math.floor(extra * (2 + luck)); i > 0; i--) this.dropCoin(c.x, c.y);
     }
     this.updateMusic();
   },

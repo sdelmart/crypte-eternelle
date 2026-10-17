@@ -212,8 +212,7 @@ export const MenusUI = {
     );
     if (this.seedEdit !== null)
       text(ctx, 'Tape une seed puis Entrée (Échap pour annuler)', W / 2, oy + 64, 13, '#7dd3fc', 'center', 'normal');
-    else if (!nmOk)
-      text(ctx, 'Termine la crypte une fois pour débloquer le mode Cauchemar', W / 2, oy + 64, 13, '#6b7280', 'center', 'normal');
+    else if (!nmOk) text(ctx, "Atteins l'étage 4 pour débloquer le mode Cauchemar", W / 2, oy + 64, 13, '#6b7280', 'center', 'normal');
     else if (o.nightmare)
       text(ctx, 'Ennemis plus résistants et plus rapides · âmes et score x1.5', W / 2, oy + 64, 13, '#fca5a5', 'center', 'normal');
     this.button(ctx, W / 2 - 90, 548, 180, 42, '← Retour', () => this.setState('menu'), { color: '#94a3b8', size: 16 });
@@ -438,9 +437,9 @@ export const MenusUI = {
     this.title(ctx, 'PARAMÈTRES', 64, 36, '#e5e7eb', '#64748b');
     const x = W / 2 - 240,
       w = 480,
-      h = 37,
-      step = 42;
-    let y = 86;
+      h = 35,
+      step = 40;
+    let y = 84;
     const row = () => {
       const r = y;
       y += step;
@@ -483,6 +482,17 @@ export const MenusUI = {
     tog('contrastShots', 'Tirs ennemis contrastés');
     tog('dmgNumbers', 'Chiffres de dégâts');
     tog('showFps', 'Afficher les FPS');
+    const sizes = ['auto', 'on', 'off'],
+      cycleText = d => {
+        Settings.bigText = sizes[(sizes.indexOf(Settings.bigText) + (d || 1) + sizes.length) % sizes.length];
+        saveSettings();
+      };
+    this.button(ctx, x, row(), w, h, 'Texte agrandi en jeu', () => cycleText(1), {
+      value: { auto: 'Auto (tactile)', on: 'Oui', off: 'Non' }[Settings.bigText] || 'Auto',
+      color: '#94a3b8',
+      size: 16,
+      onAdjust: cycleText,
+    });
     this.button(ctx, x, row(), w, h, 'Plein écran', () => this.toggleFullscreen(), {
       value: document.fullscreenElement ? 'Oui' : 'Non',
       color: '#94a3b8',

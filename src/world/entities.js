@@ -189,9 +189,10 @@ export const ENEMIES = {
   necro: { hp: 22, r: 16, speed: 55, color: '#6d28d9', ai: 'necro', body: 'necro' },
 };
 export const BOSSES = {
-  kingslime: { name: 'Le Roi Gluant', hp: 170, r: 46, color: '#5fd068', ai: 'kingslime', body: 'kingslime', contact: 2 },
+  kingslime: { name: 'Le Roi Gluant', hp: 150, r: 46, color: '#5fd068', ai: 'kingslime', body: 'kingslime', contact: 1 },
   eye: { name: "L'Œil du Néant", hp: 210, r: 38, color: '#f1f1f1', ai: 'eye', body: 'eye', fly: true, contact: 2, speed: 60 },
   golem: { name: 'Le Golem Ancien', hp: 260, r: 42, color: '#8a8f98', ai: 'golem', body: 'golem', contact: 2 },
+  frost: { name: 'La Sentinelle de Givre', hp: 290, r: 36, color: '#bae6fd', ai: 'frost', body: 'frost', fly: true, contact: 2 },
   lich: { name: 'La Liche Éternelle', hp: 360, r: 30, color: '#a78bfa', ai: 'lich', body: 'lich', fly: true, contact: 2 },
 };
 export const ENEMY_POOLS = [
@@ -293,6 +294,82 @@ export function chaseDir(e, g) {
 }
 
 export const AI = {
+  // Boss de l'étage 4 : croix tournante, éclats en éventail, glissade glacée et grêle (phase 2)
+  frost(e, dt, g) {
+    const p = g.player,
+      ph2 = e.hp < e.maxHp * 0.5;
+    e.timer -= dt;
+    e.pt -= dt;
+    if (e.state !== 'slide' && e.state !== 'slidewind') {
+      if (!e.goal || dist(e, e.goal) < 20) e.goal = { x: rand(TILE * 2.5, RW - TILE * 2.5), y: rand(TILE * 2, RH - TILE * 2) };
+      const a = angle(e, e.goal);
+      e.vx = Math.cos(a) * 55;
+      e.vy = Math.sin(a) * 55;
+    }
+    switch (e.state) {
+      case 'cross':
+        if (e.pt <= 0) {
+          e.pt = ph2 ? 0.1 : 0.13;
+          const arms = ph2 ? 6 : 4;
+          for (let k = 0; k < arms; k++) g.enemyShot(e.x, e.y, e.t * 1.6 + (k * TAU) / arms, 200, 7, '#7dd3fc');
+        }
+        break;
+      case 'shards':
+        if (e.pt <= 0) {
+          e.pt = 0.55;
+          const b = angle(e, p),
+            n = ph2 ? 11 : 9;
+          for (let i = 0; i < n; i++) g.enemyShot(e.x, e.y, b + (i - (n - 1) / 2) * 0.13, 270, 7, '#e0f2fe');
+        }
+        break;
+      case 'slidewind':
+        e.vx = e.vy = 0;
+        e.ca = angle(e, p);
+        if (e.timer <= 0) {
+          e.state = 'slide';
+          e.timer = 0.55;
+          e.pt = 0;
+        }
+        return;
+      case 'slide':
+        e.vx = Math.cos(e.ca) * 620;
+        e.vy = Math.sin(e.ca) * 620;
+        // traînée de glace : des éclats presque immobiles qui restent quelques secondes
+        if (e.pt <= 0) {
+          e.pt = 0.08;
+          g.enemyShot(e.x, e.y, e.ca + Math.PI / 2, 25, 8, '#bae6fd');
+          g.enemyShot(e.x, e.y, e.ca - Math.PI / 2, 25, 8, '#bae6fd');
+        }
+        if (e.hitWall || e.timer <= 0) {
+          e.state = 'idle';
+          e.timer = 0.9;
+          g.shake(8);
+          const n = ph2 ? 18 : 12;
+          for (let i = 0; i < n; i++) g.enemyShot(e.x, e.y, (i * TAU) / n, 170, 8, '#7dd3fc');
+        }
+        return;
+      case 'hail':
+        if (e.pt <= 0 && e.cnt < 7) {
+          e.pt = 0.18;
+          e.cnt++;
+          g.fallingRock(clamp(p.x + rand(-120, 120), TILE * 1.5, RW - TILE * 1.5), clamp(p.y + rand(-90, 90), TILE * 1.5, RH - TILE * 1.5));
+        }
+        break;
+      default:
+        if (e.timer <= 0) {
+          e.state = choice(ph2 ? ['cross', 'shards', 'slidewind', 'hail'] : ['cross', 'shards', 'slidewind']);
+          e.pt = 0;
+          e.cnt = 0;
+          e.timer = { cross: 2.8, shards: 1.8, slidewind: 0.55, hail: 1.6 }[e.state];
+          if (e.state === 'slidewind') Sfx.play('dash');
+        }
+        return;
+    }
+    if (e.timer <= 0) {
+      e.state = 'idle';
+      e.timer = ph2 ? 0.6 : 1.0;
+    }
+  },
   bomber(e, dt, g) {
     const p = g.player,
       d = dist(e, p);
@@ -470,8 +547,8 @@ export const AI = {
       if (k >= 1) {
         e.z = 0;
         e.state = 'idle';
-        e.timer = ph2 ? 0.5 : 0.85;
-        const n = ph2 ? 20 : 14,
+        e.timer = ph2 ? 0.6 : 1;
+        const n = ph2 ? 16 : 12,
           off = rand(0, 1);
         for (let i = 0; i < n; i++) g.enemyShot(e.x, e.y, off + (i * TAU) / n, 200, 8, '#86efac');
         g.shake(12);

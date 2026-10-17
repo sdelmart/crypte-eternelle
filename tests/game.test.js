@@ -65,14 +65,14 @@ describe('partie complète (sans affichage)', () => {
     Game.newRun('mage');
     const room = [...Game.dungeon.rooms.values()].find(r => r.type === 'normal');
     Game.enterRoom(room, 'left');
-    const hard = Game.enemies[0];
+    const hard = Game.enemies.find(e => !e.elite);
     Game.runOpts = { nightmare: false, daily: false, seed: 'NM1' };
     Game.newRun('mage');
     Game.enterRoom(
       [...Game.dungeon.rooms.values()].find(r => r.type === 'normal'),
       'left',
     );
-    const normal = Game.enemies.find(e => e.type === hard.type && e.elite === hard.elite);
+    const normal = Game.enemies.find(e => e.type === hard.type && !e.elite);
     expect(hard.maxHp).toBeCloseTo(normal.maxHp * 1.5);
   });
 
@@ -129,5 +129,62 @@ describe('sauvegarde', () => {
     expect(m.stats.elites).toBe(0);
     expect(m.unlocked).toEqual(['mage']);
     expect(m.board).toEqual([]);
+  });
+});
+
+describe('règles de jeu', () => {
+  it('chaque étage a son propre boss', () => {
+    Game.runOpts = { nightmare: false, daily: false, seed: 'BOSS' };
+    Game.newRun('mage');
+    const bosses = [];
+    for (let f = 1; f <= MAX_FLOOR; f++) {
+      if (f > 1) {
+        Game.floor = f;
+        Game.loadFloor();
+      }
+      bosses.push([...Game.dungeon.rooms.values()].find(r => r.type === 'boss').plan.boss);
+    }
+    expect(new Set(bosses).size).toBe(MAX_FLOOR);
+    expect(bosses[3]).toBe('frost');
+  });
+
+  it('les récompenses de fin de salle et les coffres suivent la seed', () => {
+    const snapshot = () => {
+      Game.runOpts = { nightmare: false, daily: false, seed: 'BUTIN' };
+      Game.newRun('mage');
+      return [...Game.dungeon.rooms.values()].map(r => [r.plan.clear, r.plan.chestSeed, r.plan.coins]);
+    };
+    expect(snapshot()).toEqual(snapshot());
+  });
+
+  it("il faut rester un instant sur un article de boutique pour l'acheter", () => {
+    Game.runOpts = { nightmare: false, daily: false, seed: 'SHOP' };
+    Game.newRun('mage');
+    const shop = [...Game.dungeon.rooms.values()].find(r => r.type === 'shop');
+    Game.enterRoom(shop, 'left');
+    const p = Game.player,
+      art = shop.pickups.find(k => k.kind === 'bomb');
+    p.coins = 50;
+    p.x = art.x;
+    p.y = art.y;
+    Game.updatePickups(0.2);
+    expect(p.coins).toBe(50);
+    for (let i = 0; i < 30; i++) Game.updatePickups(1 / 60);
+    expect(p.coins).toBe(50 - art.price);
+  });
+
+  it('la bombe du tutoriel est offerte et ne blesse pas le joueur', () => {
+    Game.meta.tutorialDone = false;
+    Game.newRun('mage');
+    const p = Game.player;
+    while (Game.tut.step < 3) Game.advanceTutorial();
+    expect(p.bombs).toBe(2);
+    p.bombs--;
+    Game.bombs.push({ x: p.x, y: p.y, t: 0.01, max: 1.5, r: 95 });
+    Game.onBombPlaced();
+    const hp = p.hp;
+    p.iframes = 0;
+    for (let i = 0; i < 10; i++) Game.updatePlay(1 / 60);
+    expect(p.hp).toBe(hp);
   });
 });

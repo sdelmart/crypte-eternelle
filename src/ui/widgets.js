@@ -1,6 +1,6 @@
 import { W, H, clamp } from '../core/utils.js';
 import { Input } from '../core/input.js';
-import { FONT, TFONT, roundRect, text } from '../render/render.js';
+import { FONT, TFONT, roundRect, text, fsz } from '../render/render.js';
 
 // Composants d’interface réutilisables : boutons, infobulles, titres, panneaux.
 export const WidgetsUI = {
@@ -54,20 +54,21 @@ export const WidgetsUI = {
   },
 
   tooltip(ctx, x, y, title, desc, color = '#fde047') {
-    ctx.font = `600 15px ${FONT}`;
+    ctx.font = `600 ${fsz(15)}px ${FONT}`;
     const tw = ctx.measureText(title).width;
-    ctx.font = `13px ${FONT}`;
-    const w = Math.max(tw, ctx.measureText(desc).width) + 24;
+    ctx.font = `${fsz(13)}px ${FONT}`;
+    const w = Math.min(W - 16, Math.max(tw, ctx.measureText(desc).width) + 24),
+      h = fsz(15) + fsz(13) + 18;
     const tx = clamp(x - w / 2, 8, W - w - 8),
-      ty = clamp(y, 8, H - 54);
+      ty = clamp(y, 8, H - h - 8);
     ctx.fillStyle = 'rgba(10,8,16,0.94)';
-    roundRect(ctx, tx, ty, w, 46, 8);
+    roundRect(ctx, tx, ty, w, h, 8);
     ctx.fill();
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.5;
     ctx.stroke();
-    text(ctx, title, tx + w / 2, ty + 19, 15, color);
-    text(ctx, desc, tx + w / 2, ty + 37, 13, '#e5e7eb', 'center', 'normal');
+    text(ctx, title, tx + w / 2, ty + 4 + fsz(15), 15, color);
+    text(ctx, desc, tx + w / 2, ty + 10 + fsz(15) + fsz(13), 13, '#e5e7eb', 'center', 'normal');
   },
 
   title(ctx, str, y, size = 44, color = '#f5f3ff', glow = '#a855f7') {

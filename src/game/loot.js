@@ -1,6 +1,7 @@
-import { TILE, RW, RH, TAU, rand, randi, clamp, dist, angle } from '../core/utils.js';
+import { TILE, RW, RH, TAU, rand, clamp, dist, angle, makeRng } from '../core/utils.js';
 import { Sfx } from '../core/audio.js';
 import { ITEM_BY_ID, ACTIVE_BY_ID, ALL_ITEMS } from '../data/items.js';
+import { BUY_HOLD } from './constants.js';
 
 // Butin : objets passifs et actifs, coffres, ramassage et boutique.
 export const LootMixin = {
@@ -117,8 +118,14 @@ export const LootMixin = {
     this.room.pickups.push({ type, x, y, vx: rand(-160, 160), vy: rand(-160, 160) });
   },
 
+  /** Coffre dont le contenu est tiré à partir de la seed de la salle */
+  makeChest(room, gold, x, y) {
+    room.chestRng = room.chestRng || makeRng(room.plan.chestSeed);
+    return { type: 'chest', gold, x, y, seed: Math.floor(room.chestRng.next() * 4294967296) };
+  },
   openChest(k) {
-    const R = Math.random();
+    const rng = makeRng(k.seed ?? Math.random() * 4294967296);
+    const R = rng.next();
     k.open = true;
     Sfx.play('chest');
     this.spark(k.x, k.y - 10, k.gold ? '#fde047' : '#d6d3d1', 20, 200, 4);
@@ -128,9 +135,9 @@ export const LootMixin = {
       const id = this.activePool.pop();
       this.room.pickups.push({ type: 'active', id, charge: ACTIVE_BY_ID[id].charge, x: k.x, y: k.y + 50 });
     } else {
-      const n = k.gold ? randi(3, 5) : randi(2, 4);
+      const n = k.gold ? rng.randi(3, 5) : rng.randi(2, 4);
       for (let i = 0; i < n; i++) {
-        const r = Math.random();
+        const r = rng.next();
         this.dropLoot(k.x, k.y + 10, r < 0.45 ? 'coin' : r < 0.65 ? 'bomb' : r < 0.8 ? 'key' : 'heart');
       }
     }
@@ -210,7 +217,13 @@ export const LootMixin = {
           break;
         case 'shop':
           k.denyT = (k.denyT || 0) - dt;
-          if (d < p.r + 18 && k.denyT <= 0) this.buy(k);
+          if (d < p.r + 22 && k.denyT <= 0) {
+            k.hold = (k.hold || 0) + dt;
+            if (k.hold >= BUY_HOLD) {
+              k.hold = 0;
+              this.buy(k);
+            }
+          } else k.hold = 0;
           break;
       }
     }

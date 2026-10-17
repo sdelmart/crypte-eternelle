@@ -204,6 +204,53 @@ export function eyes(ctx, e, g, sp, y, size = 3, col = '#111') {
 }
 
 export const BODY = {
+  frost(ctx, e, g, c) {
+    const ph2 = e.hp < e.maxHp * 0.5;
+    if (e.state === 'slidewind') {
+      ctx.globalAlpha *= 0.5;
+      circle(ctx, 0, 0, e.r + 10, '#e0f2fe');
+      ctx.globalAlpha = Math.min(1, ctx.globalAlpha * 2);
+    }
+    // éclats en orbite
+    ctx.save();
+    ctx.rotate(e.t * 0.8);
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(TAU / 6);
+      ctx.fillStyle = i % 2 ? '#7dd3fc' : '#e0f2fe';
+      ctx.beginPath();
+      ctx.moveTo(e.r * 0.55, -7);
+      ctx.lineTo(e.r * 1.35, 0);
+      ctx.lineTo(e.r * 0.55, 7);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+    // corps cristallin hexagonal
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * TAU) / 6 + Math.PI / 6,
+        px = Math.cos(a) * e.r * 0.8,
+        py = Math.sin(a) * e.r * 0.8;
+      if (i) ctx.lineTo(px, py);
+      else ctx.moveTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath();
+    ctx.moveTo(-e.r * 0.5, -e.r * 0.3);
+    ctx.lineTo(0, -e.r * 0.68);
+    ctx.lineTo(e.r * 0.2, -e.r * 0.2);
+    ctx.closePath();
+    ctx.fill();
+    const a = angle(e, g.player);
+    circle(ctx, Math.cos(a) * 5, Math.sin(a) * 5, e.r * 0.28, ph2 ? '#1d4ed8' : '#0c4a6e');
+    circle(ctx, Math.cos(a) * 7, Math.sin(a) * 7, e.r * 0.12, ph2 ? '#f0abfc' : '#e0f2fe');
+  },
   bomber(ctx, e, g, c) {
     circle(ctx, 0, 0, e.r, c);
     ctx.fillStyle = '#3f6212';
@@ -536,8 +583,12 @@ export function drawItemIcon(ctx, icon, x, y, size) {
   ctx.textBaseline = 'alphabetic';
 }
 
+/** Texte agrandi (écrans tactiles) : appliqué en jeu, où les petits textes deviennent illisibles sur téléphone */
+export const UI = { big: false };
+export const fsz = size => (UI.big ? Math.max(14, Math.round(size * 1.18)) : size);
+
 export function text(ctx, str, x, y, size, color = '#fff', align = 'center', weight = 'bold') {
-  ctx.font = `${weight} ${size}px ${FONT}`;
+  ctx.font = `${weight} ${fsz(size)}px ${FONT}`;
   ctx.textAlign = align;
   ctx.fillStyle = 'rgba(0,0,0,0.6)';
   ctx.fillText(str, x + 2, y + 2);
