@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { Game, computeScore, recordRun, loadMeta, MAX_FLOOR } from '../src/game/game.js';
+import { Game, computeScore, recordRun, loadMeta, MAX_FLOOR, parseSeedUrl, buildSeedUrl } from '../src/game/game.js';
 import { Input } from '../src/core/input.js';
 
 /** Fait jouer une partie complète sans affichage : le joueur est invincible et les ennemis tombent vite. */
@@ -186,5 +186,19 @@ describe('règles de jeu', () => {
     p.iframes = 0;
     for (let i = 0; i < 10; i++) Game.updatePlay(1 / 60);
     expect(p.hp).toBe(hp);
+  });
+});
+
+describe('partage de seed par URL', () => {
+  it('extrait la seed et le mode cauchemar depuis la query string', () => {
+    expect(parseSeedUrl('?seed=crypte42')).toEqual({ seed: 'CRYPTE42', nightmare: false });
+    expect(parseSeedUrl('?seed=abc-99&nightmare=1')).toEqual({ seed: 'ABC99', nightmare: true });
+    expect(parseSeedUrl('')).toBeNull();
+    expect(parseSeedUrl('?seed=!!!')).toBeNull();
+  });
+
+  it('construit un lien partageable propre', () => {
+    expect(buildSeedUrl('boss7', false, 'https://exemple.fr/')).toBe('https://exemple.fr/?seed=BOSS7');
+    expect(buildSeedUrl('boss7', true, 'https://exemple.fr/')).toBe('https://exemple.fr/?seed=BOSS7&nightmare=1');
   });
 });

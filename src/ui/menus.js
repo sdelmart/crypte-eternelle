@@ -7,7 +7,7 @@ import { ACHIEVEMENTS } from '../data/achievements.js';
 import { THEMES } from '../world/dungeon.js';
 import { Player } from '../world/entities.js';
 import { FONT, TFONT, circle, roundRect, drawPlayer, drawItemIcon, text, wrapText } from '../render/render.js';
-import { MAX_FLOOR } from '../game/game.js';
+import { MAX_FLOOR, buildSeedUrl } from '../game/game.js';
 import { fmtTime, CREDITS } from './shared.js';
 
 // Écrans de menu : accueil, héros, autel, grimoire, paramètres, touches, pause, crédits et fin.
@@ -406,9 +406,15 @@ export const MenusUI = {
       text(ctx, res, 260, y, 14, r.win ? '#86efac' : '#e5e7eb', 'left', 'normal');
       text(ctx, fmtTime(r.time), 470, y, 14, '#e5e7eb', 'right', 'normal');
       text(ctx, r.score.toLocaleString('fr-FR'), 580, y, 15, '#fde68a', 'right');
-      text(ctx, r.seed, 610, y, 13, '#7dd3fc', 'left', 'normal');
+      const seedHover = this.addHit(604, y - 16, 175, 24, () => {
+        Object.assign(this.runOpts, { seed: r.seed, nightmare: !!r.nightmare, daily: false });
+        this.setState('select');
+        this.toast = { icon: '⚔', title: `Seed ${r.seed}`, desc: 'Chargée depuis le classement', t: 2.8 };
+      });
+      text(ctx, seedHover ? `▶ ${r.seed}` : r.seed, 610, y, 13, seedHover ? '#fde047' : '#7dd3fc', 'left', 'normal');
       text(ctx, r.date.split('-').reverse().join('/'), 890, y, 13, '#94a3b8', 'right', 'normal');
     });
+    if (b.length) text(ctx, 'Clique sur une seed pour la rejouer', W / 2, 562, 12, '#64748b', 'center', 'normal');
   },
 
   drawCodexStats(ctx) {
@@ -638,7 +644,26 @@ export const MenusUI = {
       if (Math.abs(Input.mouse.x - x) < 14 && Math.abs(Input.mouse.y - iy) < 14) tip = { x, y: iy, it: ITEM_BY_ID[id] };
     });
     if (!p.items.length) text(ctx, "Aucun objet pour l'instant", W / 2, 525, 13, '#6b7280', 'center', 'normal');
-    text(ctx, `Seed : ${this.seed}`, W / 2, 564, 13, '#7dd3fc', 'center', 'normal');
+    const pauseSeedFocus = this.addHit(W / 2 - 150, 546, 300, 26, () => {
+      const url = buildSeedUrl(this.seed, this.nightmare);
+      navigator.clipboard?.writeText(url).then(
+        () => {
+          this.seedCopiedT = 2;
+        },
+        () => {},
+      );
+    });
+    const pauseCopied = this.seedCopiedT > 0 && (this.seedCopiedT -= 1 / 60) > 0;
+    text(
+      ctx,
+      pauseCopied ? 'Lien de la seed copié !' : `Seed : ${this.seed}  (copier le lien)`,
+      W / 2,
+      564,
+      13,
+      pauseSeedFocus ? '#fde047' : '#7dd3fc',
+      'center',
+      'normal',
+    );
     if (tip) this.tooltip(ctx, tip.x, tip.y - 62, tip.it.name, tip.it.desc);
   },
 
@@ -738,8 +763,15 @@ export const MenusUI = {
     this.button(ctx, W / 2 + 120, by, 210, 46, 'Changer de héros', () => this.setState('select'), { color: '#a855f7', size: 17 });
     this.button(ctx, W / 2 - 215, by + 56, 210, 40, 'Autel des âmes', () => this.setState('meta'), { color: '#a855f7', size: 16 });
     this.button(ctx, W / 2 + 5, by + 56, 210, 40, 'Menu', () => this.setState('menu'), { color: '#94a3b8', size: 16 });
-    const seedFocus = this.addHit(W / 2 - 120, by + 104, 240, 26, () => {
-      navigator.clipboard?.writeText(r.seed).then(
+    if (Input.pressed.has('KeyR') && this.stateT > 0.35) {
+      Object.assign(this.runOpts, { seed: '', daily: false, nightmare: r.nightmare });
+      this.newRun(r.char.id);
+      ctx.globalAlpha = 1;
+      return;
+    }
+    const seedFocus = this.addHit(W / 2 - 165, by + 104, 330, 26, () => {
+      const url = buildSeedUrl(r.seed, r.nightmare);
+      navigator.clipboard?.writeText(url).then(
         () => {
           this.seedCopiedT = 2;
         },
@@ -749,7 +781,7 @@ export const MenusUI = {
     const copied = this.seedCopiedT > 0 && (this.seedCopiedT -= 1 / 60) > 0;
     text(
       ctx,
-      copied ? 'Seed copiée !' : `Seed : ${r.seed}  (copier)`,
+      copied ? 'Lien de la seed copié !' : `Seed : ${r.seed}  (partager le lien · R pour rejouer)`,
       W / 2,
       by + 122,
       14,

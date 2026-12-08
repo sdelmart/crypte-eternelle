@@ -10,6 +10,23 @@ import { ProgressMixin, loadMeta } from './progress.js';
 export { MAX_FLOOR, BOSS_BY_FLOOR, MENU_STATES, TUTORIAL_STEPS } from './constants.js';
 export { loadMeta, computeScore, recordRun } from './progress.js';
 
+export function parseSeedUrl(search) {
+  if (!search) return null;
+  const params = new URLSearchParams(search);
+  const raw = params.get('seed');
+  const seed = sanitizeSeed(raw || '');
+  if (!seed) return null;
+  const nm = params.get('nightmare');
+  return { seed, nightmare: nm === '1' || nm === 'true' };
+}
+
+export function buildSeedUrl(seed, nightmare = false, base = typeof location !== 'undefined' ? location.origin + location.pathname : '') {
+  const clean = sanitizeSeed(seed || '');
+  if (!clean) return base;
+  const q = `?seed=${encodeURIComponent(clean)}` + (nightmare ? '&nightmare=1' : '');
+  return base + q;
+}
+
 // Objet central du jeu : état, transitions d'écran et boucle de mise à jour.
 // Les autres responsabilités sont réparties dans les modules run, combat, loot et progress.
 export const Game = {
@@ -56,7 +73,19 @@ export const Game = {
     this.meta = loadMeta();
     this.field = new Int16Array(COLS * ROWS);
     for (let i = 0; i < 70; i++) this.menuEmbers.push({ x: rand(0, W), y: rand(0, H), s: rand(1, 3), v: rand(10, 40) });
-    this.setState('menu');
+    const shared = typeof location !== 'undefined' ? parseSeedUrl(location.search) : null;
+    if (shared) {
+      Object.assign(this.runOpts, { seed: shared.seed, nightmare: shared.nightmare, daily: false });
+      this.setState('select');
+      this.toast = {
+        icon: '🔗',
+        title: `Seed ${shared.seed}`,
+        desc: shared.nightmare ? 'Mode Cauchemar chargé !' : 'Prêt à relever le défi !',
+        t: 3.5,
+      };
+    } else {
+      this.setState('menu');
+    }
   },
 
   saveMeta() {
